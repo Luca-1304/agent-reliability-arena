@@ -66,12 +66,8 @@ The current published Arena results are deterministic software evidence, not a r
 
 ## Enquiries
 
-For a role, contract or scoped reliability review, contact Luca Panayiotou with:
+For a workflow review, describe one task, what counts as done and one fictional example of a failure. A simple diagram is enough to start.
 
-- the workflow's purpose;
-- the tools or systems it changes;
-- what currently counts as “done”;
-- one known failure or uncertainty;
-- whether representative, redacted evidence is available.
+Please leave out customer records, credentials, internal links and live logs. We will agree the scope and fee before work starts.
 
-Email: `Lucapanay13@gmail.com`
+Email [lucapanay@stewardaxiom.com](mailto:lucapanay@stewardaxiom.com)
