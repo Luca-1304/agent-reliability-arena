@@ -52,39 +52,77 @@ function intakeIsValid() {
   return valid;
 }
 
+const intakeBox = document.querySelector('[data-intake-fallback]');
+const intakePreview = document.querySelector('[data-intake-text]');
+let intakeRevision = 0;
+
+function resetPreview(message = '') {
+  intakeRevision += 1;
+  if (intakePreview) intakePreview.textContent = '';
+  if (intakeBox) intakeBox.hidden = true;
+  if (intakeStatus) intakeStatus.textContent = message;
+  return intakeRevision;
+}
+
+function showLocalText(body, message) {
+  if (intakeStatus) intakeStatus.textContent = message;
+  if (!intakePreview || !intakeBox) return;
+  intakePreview.textContent = body;
+  intakeBox.hidden = false;
+  intakePreview.focus();
+}
+
 intakeForm?.addEventListener('submit', (event) => {
   event.preventDefault();
+  resetPreview();
   if (!intakeIsValid()) return;
   const body = intakeText();
-  const href = `mailto:${intakeRecipient}?subject=${encodeURIComponent(intakeSubject)}&body=${encodeURIComponent(body)}`;
+  let href;
+  try {
+    href = `mailto:${intakeRecipient}?subject=${encodeURIComponent(intakeSubject)}&body=${encodeURIComponent(body)}`;
+  } catch {
+    showLocalText(body, 'Could not open an email draft. Select the text below.');
+    return;
+  }
   if (href.length > maxMailtoLength) {
-    if (intakeStatus) {
-      intakeStatus.textContent = 'This enquiry is too long for a reliable email draft. Use “Copy enquiry” instead.';
-    }
+    showLocalText(body, 'The email link is too long. Use “Copy enquiry” instead or select the text below.');
     return;
   }
   if (intakeStatus) {
-    intakeStatus.textContent = 'Opening an email draft. Review the contents before sending.';
+    intakeStatus.textContent = 'Check your email app. If no draft appears, use Copy enquiry. Nothing has been sent by this page.';
   }
-  window.location.href = href;
+  try {
+    window.location.href = href;
+  } catch {
+    showLocalText(body, 'No email app is available. Select the text below.');
+  }
 });
 
 copyIntakeButton?.addEventListener('click', async () => {
+  const attempt = resetPreview();
   if (!intakeIsValid()) return;
-  if (!navigator.clipboard?.writeText) {
-    if (intakeStatus) {
-      intakeStatus.textContent = 'Clipboard access is unavailable here. Use “Open email draft” instead.';
-    }
-    return;
-  }
+  const body = intakeText();
   try {
     await navigator.clipboard.writeText(intakeText());
-    if (intakeStatus) {
+    if (attempt === intakeRevision && intakeStatus) {
       intakeStatus.textContent = 'Enquiry copied. Review it before pasting or sending.';
     }
   } catch {
-    if (intakeStatus) {
-      intakeStatus.textContent = 'The browser blocked clipboard access. Use “Open email draft” instead.';
+    if (attempt === intakeRevision) {
+      showLocalText(body, 'Automatic copying is unavailable. Select the text below.');
     }
   }
 });
+
+if (intakeForm) {
+  intakeForm.addEventListener('input', () => resetPreview());
+  intakeForm.addEventListener('reset', () => resetPreview('Form cleared. Check your clipboard and email app separately.'));
+  addEventListener('pagehide', () => {
+    intakeForm.reset();
+    resetPreview();
+  });
+  // Enable fields only once the local submit handler is installed.
+  intakeForm.querySelectorAll('[data-local-only]').forEach((field) => {
+    field.disabled = false;
+  });
+}

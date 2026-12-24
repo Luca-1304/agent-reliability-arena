@@ -1,8 +1,8 @@
 """Keep the public audit guide and enquiry routes in sync."""
 
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,3 +23,18 @@ class AuditContactTests(unittest.TestCase):
         self.assertEqual(links, [INBOX, INBOX])
         for source in (guide, home, script, form):
             self.assertNotIn("@gmail.com", source.lower())
+
+    def test_form_starts_inert_and_keeps_the_fallback_local(self):
+        page = (SITE / "audit.html").read_text(encoding="utf-8")
+        form = page.split("<form data-intake-form>", 1)[1].split("</form>", 1)[0]
+        fields = re.findall(r"<(?:textarea|input|button)\b[^>]*>", form)
+        self.assertEqual(len(fields), 9)
+        for field in fields:
+            self.assertIn("disabled data-local-only", field)
+        script = (SITE / "site.js").read_text(encoding="utf-8")
+        self.assertLess(script.index("event.preventDefault()"), script.index("field.disabled = false"))
+        self.assertIn("intakePreview.textContent = body", script)
+        self.assertIn("intakePreview.textContent = ''", script)
+        self.assertIn("attempt === intakeRevision", script)
+        self.assertIn("type=\"reset\"", form)
+        self.assertNotIn("innerHTML", script)
